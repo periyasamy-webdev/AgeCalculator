@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Age Calculator</title>
+
+  <!-- CSS Styles -->
+  <style>
+    :root {
+      --accent: #667eea;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Montserrat", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #f7f7f7;
+      transition: background 0.5s, color 0.5s;
+      position: relative;
+    }
+
+    body.dark {
+      background: #111827;
+      color: #f1f5f9;
+    }
+
+    .container {
+      background: #ffffff;
+      padding: 30px;
+      width: 100%;
+      max-width: 420px;
+      border-radius: 12px;
+      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+      text-align: center;
+      transition: background 0.5s;
+    }
+
+    body.dark .container {
+      background: #1f2933;
+    }
+
+    h1 {
+      margin-bottom: 20px;
+    }
+
+    label {
+      font-weight: 600;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    input[type="date"] {
+      width: 100%;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 15px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      background: var(--accent);
+      color: white;
+      font-size: 16px;
+      transition: background 0.3s;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+
+    /* Reset Button */
+    .secondary {
+      background: #10b981;
+      width: 60%;           /* smaller width for reset */
+      margin: 10px auto 0;  /* center and top margin */
+      display: block;
+    }
+
+    .result {
+      margin-top: 20px;
+      font-size: 16px;
+      font-weight: bold;
+    }
+
+    /* Confetti */
+    .confetti {
+      position: fixed;
+      top: -10px;
+      width: 10px;
+      height: 10px;
+      background-color: red;
+      animation: fall 3s linear infinite;
+    }
+
+    @keyframes fall {
+      to {
+        transform: translateY(100vh) rotate(360deg);
+      }
+    }
+
+    /* Dark/Light Toggle Icon */
+    .theme-toggle {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      width: 50px;
+      height: 50px;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 24px;
+      border-radius: 50%;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      transition: all 0.5s;
+      background: var(--accent);
+      color: white;
+      z-index: 1000;
+    }
+
+    .theme-toggle.sun {
+      background: #fbbf24;
+      color: #111827;
+      transform: rotate(360deg);
+    }
+
+    /* Buttons container */
+    .buttons-container {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Dark/Light Toggle Icon -->
+  <div class="theme-toggle" id="themeToggle">🌙</div>
+
+  <!-- Main Container -->
+  <div class="container">
+    <h1>Age Calculator</h1>
+
+    <label for="birthday">Date of Birth</label>
+    <input type="date" id="birthday" />
+
+    <div class="buttons-container">
+      <button onclick="startCalculation()">Start</button>
+      <button class="secondary" onclick="resetCalculator()">Reset</button>
+    </div>
+
+    <div id="result" class="result"></div>
+  </div>
+
+  <!-- JavaScript -->
+  <script>
+    const birthdayInput = document.getElementById("birthday");
+    const resultEl = document.getElementById("result");
+    const body = document.body;
+    const themeToggle = document.getElementById("themeToggle");
+    let interval;
+
+    // Load saved theme
+    if (localStorage.getItem("theme") === "dark") {
+      body.classList.add("dark");
+      themeToggle.textContent = "☀️";
+      themeToggle.classList.add("sun");
+    }
+
+    // Toggle Dark/Light Mode
+    themeToggle.addEventListener("click", () => {
+      body.classList.toggle("dark");
+      const isDark = body.classList.contains("dark");
+      localStorage.setItem("theme", isDark ? "dark" : "light");
+
+      if (isDark) {
+        themeToggle.textContent = "☀️";
+        themeToggle.classList.add("sun");
+      } else {
+        themeToggle.textContent = "🌙";
+        themeToggle.classList.remove("sun");
+      }
+    });
+
+    // Start Age Calculation
+    function startCalculation() {
+      clearInterval(interval);
+
+      const birthValue = birthdayInput.value;
+      if (!birthValue) {
+        resultEl.textContent = "Please select your date of birth.";
+        return;
+      }
+
+      const birthDate = new Date(birthValue);
+      const today = new Date();
+
+      if (birthDate > today) {
+        resultEl.textContent = "Birth date cannot be in the future.";
+        return;
+      }
+
+      checkBirthday(birthDate);
+
+      interval = setInterval(() => {
+        updateLiveAge(birthDate);
+      }, 1000);
+    }
+
+    // Update Live Age
+    function updateLiveAge(birthDate) {
+      const now = new Date();
+      const diff = now - birthDate;
+
+      const seconds = Math.floor(diff / 1000);
+      const minutes = Math.floor(seconds / 60);
+      const hours = Math.floor(minutes / 60);
+      const days = Math.floor(hours / 24);
+      const weeks = Math.floor(days / 7);
+      const years = Math.floor(days / 365.25);
+
+      resultEl.innerHTML = `
+        ⏳ <b>Live Age</b><br><br>
+        🎂 Years: ${years}<br>
+        📅 Weeks: ${weeks}<br>
+        🕒 Hours: ${hours}<br>
+        ⏱ Seconds: ${seconds}
+      `;
+    }
+
+    // Confetti on Birthday
+    function checkBirthday(birthDate) {
+      const today = new Date();
+      if (
+        today.getDate() === birthDate.getDate() &&
+        today.getMonth() === birthDate.getMonth()
+      ) {
+        launchConfetti();
+      }
+    }
+
+    function launchConfetti() {
+      for (let i = 0; i < 100; i++) {
+        const confetti = document.createElement("div");
+        confetti.classList.add("confetti");
+        confetti.style.left = Math.random() * 100 + "vw";
+        confetti.style.backgroundColor = `hsl(${Math.random() * 360}, 100%, 50%)`;
+        confetti.style.animationDuration = Math.random() * 2 + 2 + "s";
+
+        document.body.appendChild(confetti);
+        setTimeout(() => confetti.remove(), 3000);
+      }
+    }
+
+    // Reset Calculator
+    function resetCalculator() {
+      clearInterval(interval);
+      birthdayInput.value = "";
+      resultEl.textContent = "";
+    }
+  </script>
+</body>
+</html>
